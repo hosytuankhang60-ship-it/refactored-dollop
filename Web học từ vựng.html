@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiếng Anh Lipid - Nền tảng học từ vựng</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #8a2be2; 
+            --bg-color: #f4f6f8;
+            --white: #ffffff;
+            --text-dark: #333333; 
+            --text-gray: #7a7a7a;
+            --border: #eaedf1; 
+            --orange: #ff8c00; 
+            --green: #2ecc71;
+            --sidebar-w: 240px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Nunito', sans-serif; background-color: var(--bg-color); color: var(--text-dark); display: flex; height: 100vh; overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar { width: var(--sidebar-w); background: var(--white); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100%; flex-shrink: 0; z-index: 10; }
+        .logo { padding: 20px; font-size: 22px; font-weight: 800; color: var(--primary); letter-spacing: 0.5px; }
+        .nav-menu { list-style: none; padding: 0 15px; flex-grow: 1; }
+        .nav-item { margin-bottom: 5px; }
+        .nav-link { display: flex; align-items: center; padding: 12px 15px; text-decoration: none; color: var(--text-dark); font-weight: 600; border-radius: 12px; transition: 0.2s; cursor: pointer; }
+        .nav-link i { width: 24px; font-size: 18px; color: var(--text-gray); margin-right: 10px; text-align: center; transition: 0.2s;}
+        .nav-link:hover, .nav-item.active .nav-link { background: #f0fdf4; color: #10b981; }
+        .nav-item.active .nav-link i { color: #10b981; }
+        .user-profile { padding: 15px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: white; display: flex; justify-content: center; align-items: center; font-weight: bold; }
+
+        /* --- MAIN CONTENT --- */
+        .main-wrapper { flex-grow: 1; display: flex; flex-direction: column; height: 100%; overflow-y: auto; }
+        .top-header { display: flex; justify-content: flex-end; align-items: center; padding: 15px 30px; background: var(--white); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+
+        .content-container { padding: 30px; max-width: 1100px; margin: 0 auto; width: 100%; display: none; flex-direction: column; gap: 30px; }
+        .active-ui { display: flex !important; }
+
+        /* --- DASHBOARD WIDGETS --- */
+        .dashboard-grid { display: grid; grid-template-columns: 1.5fr 1fr 1.2fr; gap: 20px; }
+        .banner-card { border-radius: 20px; height: 180px; position: relative; overflow: hidden; cursor: pointer; background: var(--white); border: 1px solid var(--border); }
+        .banner-card img { width: 100%; height: 100%; object-fit: cover; transition: 0.3s; }
+        .banner-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; justify-content: center; align-items: center; color: white; opacity: 0; transition: 0.3s; font-size: 16px; font-weight: 700; gap: 8px; backdrop-filter: blur(2px); }
+        .banner-card:hover .banner-overlay { opacity: 1; }
+        .banner-card:hover img { transform: scale(1.05); }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 15px; }
+        .stat-box { background: var(--white); border-radius: 16px; padding: 10px; text-align: center; border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: center; }
+        .stat-box h3 { font-size: 24px; color: var(--green); margin-bottom: 2px; }
+        .stat-box p { font-size: 12px; color: var(--text-gray); font-weight: 600; }
+        
+        .streak-card { background: linear-gradient(135deg, #ff9a44 0%, #fc6076 100%); border-radius: 20px; padding: 20px; color: white; display: flex; flex-direction: column; justify-content: space-between; }
+        .streak-card h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; display: flex; align-items: center; gap: 8px; }
+        .streak-card .days { font-size: 42px; font-weight: 800; line-height: 1; margin-top: 10px; }
+        .streak-dots { display: flex; justify-content: space-between; margin-top: 15px; }
+        .dot-col { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; opacity: 0.9; }
+        .dot { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,0.3); transition: 0.3s; }
+        .dot.active { background: white; box-shadow: 0 0 10px rgba(255,255,255,0.8); transform: scale(1.2); }
+
+        .quick-access-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .qa-card { background: var(--white); border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 15px; border: 1px solid var(--border); cursor: pointer; transition: 0.2s; }
+        .qa-card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 5px 15px rgba(0,0,0,0.03); }
+        .qa-icon { width: 45px; height: 45px; border-radius: 12px; display: flex; justify-content: center; align-items: center; font-size: 20px; flex-shrink: 0;}
+        .qa-info h4 { font-size: 15px; font-weight: 700; margin-bottom: 2px; color: var(--text-dark); }
+        .qa-info p { font-size: 12px; color: var(--text-gray); }
+
+        .section-title { font-size: 16px; font-weight: 800; margin-bottom: -15px; text-align: center; color: var(--text-dark); text-transform: uppercase;}
+        .deck-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .deck-card { background: var(--white); padding: 20px; border-radius: 16px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s; }
+        .deck-card:hover { border-color: var(--primary); box-shadow: 0 5px 15px rgba(138,43,226,0.1); }
+        .btn-action { background: #f0ebf8; color: var(--primary); border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-action:hover { background: var(--primary); color: white; }
+        
+        /* --- FORMS & SETTINGS --- */
+        .view-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back-form { background: none; border: none; color: var(--text-gray); font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn-back-form:hover { color: var(--primary); }
+        .form-panel { background: var(--white); padding: 30px; border-radius: 20px; border: 1px solid var(--border); max-width: 600px; margin: 0 auto; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.03); margin-bottom: 20px;}
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 5px; color: var(--text-dark); }
+        input, select, textarea { width: 100%; padding: 12px 15px; border: 1px solid var(--border); border-radius: 10px; font-family: 'Nunito'; font-size: 15px; outline: none; background: #fafafa; }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); background: white; }
+        .btn-submit { background: var(--primary); color: white; width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; display: inline-flex; justify-content: center; align-items: center; gap: 8px; transition: 0.2s;}
+        .btn-submit:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+
+        /* --- MANAGE UI (Xóa từ/folder) --- */
+        .word-row { display: flex; justify-content: space-between; align-items: center; padding: 15px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; background: #fafafa; transition: 0.2s; }
+        .word-row:hover { border-color: var(--primary); background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+        .word-info h4 { font-size: 16px; color: var(--primary); margin-bottom: 3px; font-weight: 800;}
+        .word-info p { font-size: 13px; color: var(--text-dark); }
+        .btn-delete { background: #fee2e2; color: #ef4444; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;}
+        .btn-delete:hover { background: #ef4444; color: white; }
+
+        /* --- GAME MENU UI --- */
+        .filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .filter-box { background: var(--white); border: 2px solid var(--text-dark); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        .filter-box label { font-size: 11px; font-weight: 800; color: var(--text-dark); margin-bottom: 5px; text-transform: uppercase; }
+        .filter-box select { border: none; background: transparent; padding: 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--text-gray); width: 100%; cursor: pointer; outline: none;}
+        
+        .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .game-header h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; }
+        .badge-ready { background: #ffe4e6; color: #e11d48; padding: 6px 15px; border-radius: 20px; font-weight: 800; font-size: 13px; letter-spacing: 0.5px;}
+        .badge-vol { background: #dcfce7; color: #16a34a; padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 5px;}
+
+        .game-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 30px; }
+        .g-card { border-radius: 16px; padding: 20px 10px; color: white; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; border: none; transition: transform 0.2s; min-height: 160px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .g-card:hover { transform: translateY(-5px); }
+        .g-card-icon { font-size: 32px; margin-bottom: 15px; }
+        .g-card-title { font-size: 18px; font-weight: 800; margin-bottom: 5px; }
+        .g-card-desc { font-size: 12px; opacity: 0.9; margin-bottom: 15px; line-height: 1.4; padding: 0 10px; }
+        .g-card-xp { background: rgba(255,255,255,0.25); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+        
+        .bg-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+        .bg-orange { background: linear-gradient(135deg, #f97316, #c2410c); }
+        .bg-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .bg-green { background: linear-gradient(135deg, #22c55e, #15803d); }
+        .bg-teal { background: linear-gradient(135deg, #06b6d4, #0e7490); }
+        .bg-pink { background: linear-gradient(135deg, #f472b6, #be185d); position: relative; overflow: hidden; }
+        .badge-hot { position: absolute; top: 10px; right: 10px; background: #ff4500; color: white; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 10px; }
+
+        .srs-banner { background: linear-gradient(90deg, #d946ef, #8b5cf6); border-radius: 16px; padding: 25px; color: white; display: flex; justify-content: space-between; align-items: center; }
+        .srs-banner h2 { font-size: 20px; font-weight: 800; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; }
+        .srs-banner p { font-size: 14px; opacity: 0.9; }
+        .btn-srs { background: white; color: #a21caf; border: none; padding: 12px 24px; border-radius: 25px; font-weight: 800; font-size: 16px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-srs:hover { transform: scale(1.05); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+
+        /* --- REDESIGNED PLAY/STUDY UI --- */
+        .play-top-bar { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 40px; padding: 0 10px;}
+        .play-top-bar .btn-giveup { background: transparent; border: none; font-size: 16px; font-weight: 700; color: #7a7a7a; cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: 'Nunito', sans-serif; transition: 0.2s;}
+        .play-top-bar .btn-giveup:hover { color: var(--primary); }
+        .play-top-bar .progress-pill { background: white; padding: 8px 18px; border-radius: 20px; font-weight: 700; font-size: 15px; color: #333; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+        
+        .play-container { max-width: 800px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; }
+        
+        .minimal-card { background: white; width: 100%; min-height: 180px; border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; margin-bottom: 25px;}
+        
+        .flashcard-wrapper { perspective: 1000px; width: 100%; margin-bottom: 25px; }
+        .flashcard-inner { width: 100%; min-height: 250px; transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; cursor: pointer; position: relative; }
+        .flashcard-inner.is-flipped { transform: rotateX(180deg); }
+        .fc-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; backface-visibility: hidden; background-color: white; border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px; text-align: center; border: 1px solid var(--border); }
+        .fc-face.back { transform: rotateX(180deg); }
+        
+        .fc-face h2, .minimal-card h2 { font-size: 36px; color: var(--text-dark); font-weight: 700; }
+        .fc-face .meaning { font-size: 32px; color: var(--text-dark); font-weight: 700; margin-bottom: 10px; }
+        .fc-face .example { font-size: 16px; color: var(--text-gray); border-top: 1px dashed var(--border); padding-top: 15px; width: 80%; margin-top: 15px; }
+
+        .btn-audio { background: transparent; border: none; color: var(--text-gray); border-radius: 50%; width: 45px; height: 45px; cursor: pointer; font-size: 20px; margin-top: 10px; transition: 0.2s; }
+        .btn-audio:hover { color: var(--primary); background: #f0ebf8; }
+
+        .action-buttons { display: none; width: 100%; max-width: 600px; gap: 15px; margin: 0 auto;}
+        .action-buttons.show { display: flex; }
+        .btn-rate { flex: 1; padding: 15px; border: none; border-radius: 16px; font-weight: 700; cursor: pointer; color: white; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 15px; transition: transform 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.1);}
+        .btn-rate:hover { transform: translateY(-3px); }
+        .btn-rate span { font-size: 12px; opacity: 0.9; font-weight: 600; }
+
+        .game-ans-area { width: 100%; max-width: 600px; }
+        .choices-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .choice-btn { background: white; border: 2px solid transparent; box-shadow: 0 4px 15px rgba(0,0,0,0.02); color: var(--text-dark); padding: 18px 25px; border-radius: 16px; cursor: pointer; text-align: center; font-size: 18px; font-weight: 600; font-family: 'Nunito'; transition: 0.2s; }
+        .choice-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .choice-btn.correct { background: var(--green); border-color: var(--green); color: white; }
+        .choice-btn.wrong { background: #ef4444; border-color: #ef4444; color: white; }
+
+        .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .match-col { display: flex; flex-direction: column; gap: 12px; }
+        .match-btn { background: white; border: 2px solid transparent; box-shadow: 0 4px 15px rgba(0,0,0,0.02); padding: 16px 10px; border-radius: 12px; cursor: pointer; text-align: center; font-size: 16px; font-weight: 600; transition: 0.2s;}
+        .match-btn:hover { border-color: #cbd5e1; }
+        .match-btn.selected { border-color: var(--primary); background: #f0ebf8; color: var(--primary); }
+        .match-btn.matched { opacity: 0; pointer-events: none; }
+
+        .input-group { display: flex; flex-direction: column; gap: 15px; align-items: center; }
+        .type-input { width: 100%; padding: 18px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border-radius: 16px; font-size: 22px; text-align: center; font-weight: 700; color: var(--primary); outline: none;}
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">Tiếng Anh Lipid</div>
+        <ul class="nav-menu">
+            <li class="nav-item active" onclick="switchUI('dashboard-ui', this)">
+                <a class="nav-link"><i class="fa-solid fa-house"></i> Trang chủ</a>
+            </li>
+            <li class="nav-item" onclick="switchUI('manage-ui', this); renderManageUI();">
+                <a class="nav-link"><i class="fa-solid fa-layer-group"></i> Bộ từ vựng (Sửa/Xóa)</a>
+            </li>
+            <li class="nav-item" onclick="switchUI('create-ui', this)">
+                <a class="nav-link"><i class="fa-solid fa-book"></i> Từ vựng (Thêm)</a>
+            </li>
+            <li class="nav-item" onclick="switchUI('game-menu-ui', this); prepareGameMenu();">
+                <a class="nav-link"><i class="fa-solid fa-play"></i> Game phản xạ</a>
+            </li>
+            <li class="nav-item" onclick="switchUI('settings-ui', this)">
+                <a class="nav-link"><i class="fa-solid fa-cloud-arrow-up"></i> Lưu trữ dữ liệu</a>
+            </li>
+        </ul>
+        <div class="user-profile">
+            <div class="avatar">KT</div>
+            <div>
+                <div style="font-weight: 700; font-size: 15px;">Học Viên</div>
+                <div style="font-size: 12px; color: var(--text-gray);">Nhấn để xem hồ sơ</div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="top-header" id="top-header">
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <div style="background: #f1f5f9; padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px;">
+                    <i class="fa-solid fa-fire" style="color: var(--orange);"></i> <span id="header-xp">1</span>
+                </div>
+                </div>
+        </header>
+
+        <div id="dashboard-ui" class="content-container active-ui">
+            <div class="dashboard-grid">
+                <div class="banner-card" onclick="changeBanner()">
+                    <img id="banner-img" src="" alt="Banner">
+                    <div class="banner-overlay"><i class="fa-solid fa-pen"></i> Đổi ảnh/GIF</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box"><h3 id="stat-total">0</h3><p>Tổng từ</p></div>
+                    <div class="stat-box"><h3 id="stat-mastered" style="color: var(--orange);">0</h3><p>Đã thuộc</p></div>
+                    <div class="stat-box"><h3 id="stat-progress" style="color: #3b82f6;">0%</h3><p>Tiến độ</p></div>
+                    <div class="stat-box"><h3 id="stat-learning" style="color: #8a2be2;">0</h3><p>Đang học</p></div>
+                </div>
+
+                <div class="streak-card">
+                    <div>
+                        <h3><i class="fa-solid fa-fire"></i> Chuỗi ngày học</h3>
+                        <div class="days"><span id="streak-display">1</span> <span style="font-size: 18px; font-weight: 600;">ngày</span></div>
+                    </div>
+                    <div class="streak-dots" id="streak-dots-container"></div>
+                </div>
+            </div>
+
+            <div style="text-align: center; font-weight: 800; font-size: 16px; margin-top: 10px; margin-bottom: -15px;">TRUY CẬP NHANH</div>
+            <div class="quick-access-grid">
+                <div class="qa-card" onclick="switchUI('create-ui', document.querySelector('.nav-menu li:nth-child(3)'))">
+                    <div class="qa-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-plus"></i></div>
+                    <div class="qa-info"><h4>Thêm từ</h4><p>Tạo từ cá nhân</p></div>
+                </div>
+                <div class="qa-card" onclick="switchUI('game-menu-ui', document.querySelector('.nav-menu li:nth-child(4)')); prepareGameMenu();">
+                    <div class="qa-icon" style="background: #f3e8ff; color: #9333ea;"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="qa-info"><h4>Luyện tập</h4><p>Flashcard & Games</p></div>
+                </div>
+                <div class="qa-card" onclick="switchUI('manage-ui', document.querySelector('.nav-menu li:nth-child(2)')); renderManageUI();">
+                    <div class="qa-icon" style="background: #ffedd5; color: #ea580c;"><i class="fa-solid fa-pen-to-square"></i></div>
+                    <div class="qa-info"><h4>Chỉnh sửa</h4><p>Xóa thẻ & Folder</p></div>
+                </div>
+            </div>
+
+            <div class="section-title" style="margin-top: 10px;">LỘ TRÌNH HỌC CỦA BẠN</div>
+            <div id="deck-list" class="deck-list"></div>
+        </div>
+
+        <div id="create-ui" class="content-container">
+            <div class="view-header">
+                <button class="btn-back-form" onclick="switchUI('dashboard-ui', document.querySelector('.nav-menu li:nth-child(1)'))"><i class="fa-solid fa-arrow-left"></i> Quay lại</button>
+                <h2 style="font-size: 20px;">Nạp Từ Vựng Vào Hệ Thống</h2>
+            </div>
+            
+            <div class="form-panel">
+                <h3 style="margin-bottom: 10px; color: var(--green);"><i class="fa-solid fa-file-excel"></i> Tạo nhanh bằng File Excel (.xlsx, .csv)</h3>
+                <p style="font-size: 13px; color: var(--text-gray); margin-bottom: 15px;">Dữ liệu bảng cần có: <strong>Cột 1 (Từ vựng) - Cột 2 (Nghĩa)</strong>. Cột 3 (Từ loại) và Cột 4 (Ví dụ) là tùy chọn.</p>
+                <div class="form-group">
+                    <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" style="padding: 8px;">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="excel-deck-name" placeholder="Tên học phần mới (Ví dụ: Từ vựng Tuần 1)">
+                </div>
+                <button class="btn-submit" style="background: var(--green);" onclick="importExcel()"><i class="fa-solid fa-bolt"></i> Nạp Dữ Liệu Tự Động</button>
+            </div>
+
+            <div style="text-align: center; color: var(--text-gray); font-weight: 700; margin: -10px 0;">HOẶC</div>
+
+            <div class="form-panel">
+                <h3 style="margin-bottom: 15px;"><i class="fa-solid fa-keyboard"></i> Nhập thủ công từng từ</h3>
+                <form id="vocab-form" onsubmit="saveNewVocabulary(event)">
+                    <div class="form-group">
+                        <label>Chọn Học Phần:</label>
+                        <select id="form-deck-select" onchange="toggleNewDeckInput()" required></select>
+                    </div>
+                    <div id="new-deck-fields" style="display: none; flex-direction: column; background: #f8f9fa; padding: 15px; border-radius: 12px; border: 1px dashed #cbd5e1; margin-bottom: 15px;">
+                        <div class="form-group"><label>Tên Học Phần Mới:</label><input type="text" id="new-deck-title" placeholder="VD: IELTS 7.0..."></div>
+                        <div class="form-group" style="margin-bottom: 0;"><label>Mô Tả:</label><input type="text" id="new-deck-desc" placeholder="Mục tiêu..."></div>
+                    </div>
+                    <div class="form-group"><label>Từ Vựng (Tiếng Anh):</label><input type="text" id="form-word" required placeholder="Nhập từ cần học..."></div>
+                    <div class="form-group">
+                        <label>Từ Loại:</label>
+                        <select id="form-type"><option value="noun">Danh từ</option><option value="verb">Động từ</option><option value="adj">Tính từ</option></select>
+                    </div>
+                    <div class="form-group"><label>Nghĩa (Tiếng Việt):</label><input type="text" id="form-meaning" required placeholder="Định nghĩa..."></div>
+                    <div class="form-group"><label>Ví dụ minh họa:</label><textarea id="form-example" rows="2" placeholder="Viết câu chứa từ vựng..."></textarea></div>
+                    <button type="submit" class="btn-submit"><i class="fa-solid fa-plus"></i> Thêm Vào Thư Viện</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="manage-ui" class="content-container">
+            <div class="view-header">
+                <button class="btn-back-form" onclick="switchUI('dashboard-ui', document.querySelector('.nav-menu li:nth-child(1)'))"><i class="fa-solid fa-arrow-left"></i> Quay lại</button>
+                <h2 style="font-size: 20px;">Quản Lý Bộ Từ Vựng</h2>
+            </div>
+            <div class="form-panel" style="max-width: 800px;">
+                <div class="form-group">
+                    <label>Chọn Học Phần Cần Sửa/Xóa:</label>
+                    <select id="manage-deck-select" onchange="renderManageDeckCards()"></select>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 15px; border-bottom: 1px dashed var(--border); margin-bottom: 15px;">
+                    <h3 id="manage-deck-title" style="color: var(--primary);">Tên Học Phần</h3>
+                    <button class="btn-submit" style="background: #ef4444; width: auto; margin: 0; padding: 10px 15px; font-size: 14px;" onclick="deleteCurrentDeck()"><i class="fa-solid fa-trash"></i> Xóa Học Phần Này</button>
+                </div>
+
+                <div id="manage-word-list" style="display: flex; flex-direction: column;">
+                    </div>
+            </div>
+        </div>
+
+        <div id="settings-ui" class="content-container">
+            <div class="view-header"><h2 style="font-size: 20px;"><i class="fa-solid fa-cloud-arrow-up"></i> Lưu trữ & Phục hồi dữ liệu</h2></div>
+            <div class="form-panel" style="text-align: center; padding: 50px 30px;">
+                <div style="font-size: 48px; color: var(--primary); margin-bottom: 20px;"><i class="fa-solid fa-shield-halved"></i></div>
+                <h3 style="margin-bottom: 15px;">Bảo vệ thành quả học tập của bạn</h3>
+                <p style="color: var(--text-gray); margin-bottom: 30px; line-height: 1.6;">Dữ liệu hiện tại được lưu cục bộ trên trình duyệt. Hãy tải bản sao lưu về máy để đồng bộ giữa các thiết bị.</p>
+                <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                    <button class="btn-submit" onclick="exportData()" style="width: auto; padding: 12px 25px; background: var(--green);"><i class="fa-solid fa-download"></i> Tải bản sao lưu (.json)</button>
+                    <label class="btn-submit" style="width: auto; padding: 12px 25px; background: var(--orange); cursor: pointer; margin-top: 0;">
+                        <i class="fa-solid fa-upload"></i> Phục hồi dữ liệu
+                        <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importData(event)">
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div id="game-menu-ui" class="content-container">
+            <div class="filter-grid">
+                <div class="filter-box"><label>Bộ từ vựng</label><select id="filter-deck" onchange="updateReadyCount()"><option value="all">Tất cả bộ từ</option></select></div>
+                <div class="filter-box"><label>Bộ lọc</label><select id="filter-status" onchange="updateReadyCount()"><option value="all">Tất cả</option><option value="learning" selected>Chưa thuộc</option><option value="mastered">Đã thuộc</option></select></div>
+                <div class="filter-box"><label>Thứ tự</label><select id="filter-order"><option value="random">Ngẫu nhiên</option><option value="newest">Mới nhất</option></select></div>
+                <div class="filter-box"><label>Số lượng</label><select id="filter-qty" onchange="updateReadyCount()"><option value="10">10 từ</option><option value="20" selected>20 từ</option><option value="50">50 từ</option><option value="all">Tất cả</option></select></div>
+            </div>
+            <div class="game-header">
+                <h3>Chọn game: <i class="fa-solid fa-gear" style="color: var(--primary); font-size: 16px; cursor:pointer;"></i></h3>
+                <div style="display: flex; gap: 10px;"><div class="badge-vol"><i class="fa-solid fa-volume-high"></i> 70%</div><div class="badge-ready" id="ready-badge">0 TỪ SẴN SÀNG</div></div>
+            </div>
+            <div class="game-cards-grid">
+                <button class="g-card bg-purple" onclick="initGame('flashcard')"><div class="g-card-icon"><i class="fa-solid fa-list-ul"></i></div><div class="g-card-title">Flashcard</div><div class="g-card-desc">Lật thẻ học từ vựng</div><div class="g-card-xp">+5 <i class="fa-solid fa-coins" style="color:#fbbf24"></i></div></button>
+                <button class="g-card bg-orange" onclick="initGame('quiz')"><div class="g-card-icon"><i class="fa-regular fa-square-check"></i></div><div class="g-card-title">Trắc nghiệm</div><div class="g-card-desc">Chọn đáp án đúng</div><div class="g-card-xp">+10 <i class="fa-solid fa-coins" style="color:#fbbf24"></i></div></button>
+                <button class="g-card bg-blue" onclick="initGame('match')"><div class="g-card-icon"><i class="fa-solid fa-border-all"></i></div><div class="g-card-title">Nối từ với nghĩa</div><div class="g-card-desc">Ghép đôi từ vựng và nghĩa</div><div class="g-card-xp">+10 <i class="fa-solid fa-coins" style="color:#fbbf24"></i></div></button>
+                <button class="g-card bg-green" onclick="initGame('type')"><div class="g-card-icon"><i class="fa-solid fa-t"></i></div><div class="g-card-title">Gõ từ vựng</div><div class="g-card-desc">Nhìn nghĩa và gõ từ vựng</div><div class="g-card-xp">+10 <i class="fa-solid fa-coins" style="color:#fbbf24"></i></div></button>
+                <button class="g-card bg-teal" onclick="initGame('dictation')"><div class="g-card-icon"><i class="fa-solid fa-headphones"></i></div><div class="g-card-title">Nghe viết</div><div class="g-card-desc">Nghe phát âm và viết lại</div><div class="g-card-xp">+15 <i class="fa-solid fa-coins" style="color:#fbbf24"></i></div></button>
+                <button class="g-card bg-pink" onclick="initGame('mixed')"><div class="badge-hot">HOT 🔥</div><div class="g-card-icon"><i class="fa-solid fa-shuffle"></i></div><div class="g-card-title">Tổng hợp</div><div class="g-card-desc">Hỗn hợp Game tăng xạ</div><div class="g-card-xp">+20 <i class="fa-solid fa-coins" style="color:#fbbf24"></i></div></button>
+            </div>
+            <div class="srs-banner">
+                <div><h2><i class="fa-solid fa-rotate"></i> Ôn tập ngắt quãng (SRS)</h2><p>Hệ thống tự động nhắc lại các từ vựng bạn sắp quên. Học ít, nhớ lâu!</p></div>
+                <button class="btn-srs" onclick="initGame('srs')"><i class="fa-solid fa-play"></i> Bắt đầu ôn tập</button>
+            </div>
+        </div>
+
+        <div id="play-area-ui" class="content-container" style="padding-top: 15px;">
+            <div class="play-container">
+                
+                <div class="play-top-bar">
+                    <button class="btn-giveup" onclick="endGameEarly()"><i class="fa-solid fa-arrow-left"></i> Bỏ cuộc</button>
+                    <div class="progress-pill" id="play-progress">Câu 1/9</div>
+                </div>
+
+                <div id="flashcard-view" style="width: 100%; display: none;">
+                    <div class="flashcard-wrapper" onclick="flipFlashcard()">
+                        <div class="flashcard-inner" id="flashcard-inner">
+                            <div class="fc-face">
+                                <h2 id="fc-word">Word</h2>
+                                <button class="btn-audio" onclick="playAudioFromEvent(event, 'fc-word')"><i class="fa-solid fa-volume-high"></i></button>
+                                <div style="font-size: 13px; color: var(--text-gray); position: absolute; bottom: 20px; font-weight: 600;">Chạm để lật mặt sau</div>
+                            </div>
+                            <div class="fc-face back">
+                                <div class="meaning" id="fc-meaning">Nghĩa</div>
+                                <div style="font-size: 14px; font-style: italic; color: var(--text-gray); font-weight: 600;" id="fc-type">Loại từ</div>
+                                <div class="example" id="fc-example">Ví dụ</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="action-buttons" id="fc-actions">
+                        <button class="btn-rate" style="background: #ef4444;" onclick="rateCard(0)">Quên <span>&lt; 1 phút</span></button>
+                        <button class="btn-rate" style="background: #f59e0b;" onclick="rateCard(1)">Khó <span>Vài phút</span></button>
+                        <button class="btn-rate" style="background: #10b981;" onclick="rateCard(2)">Tốt <span>1 ngày</span></button>
+                        <button class="btn-rate" style="background: #3b82f6;" onclick="rateCard(3)">Dễ <span>4 ngày</span></button>
+                    </div>
+                </div>
+
+                <div id="minigame-view" style="width: 100%; display: none;">
+                    <div class="minimal-card">
+                        <h2 id="game-q-text">Question</h2>
+                        <div style="text-align: center;"><button class="btn-audio" id="game-btn-audio" onclick="playCurrentGameAudio()" style="display: none; margin: 10px auto 0;"><i class="fa-solid fa-volume-high"></i></button></div>
+                    </div>
+                    <div class="game-ans-area" id="game-ans-area"></div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const initialDB = {
+            userStats: { xp: 120, streak: 1, lastLogin: null, bannerUrl: null },
+            decks: [
+                { id: 'd1', title: 'IELTS Academic 7.0+', desc: 'Từ vựng luyện thi mục tiêu 7.0', 
+                  cards: [
+                      { id: 'c1', word: 'Resilient', meaning: 'Kiên cường, mau phục hồi', type: 'adj', example: 'She is a resilient person.', interval: 0, rep: 0, ef: 2.5, nextReview: 0},
+                      { id: 'c2', word: 'Mitigate', meaning: 'Giảm nhẹ, làm dịu', type: 'verb', example: 'Mitigate the effects of climate change.', interval: 0, rep: 0, ef: 2.5, nextReview: 0}
+                  ]
+                },
+                { id: 'd2', title: 'Medical Anatomy', desc: 'Giải phẫu học & Y khoa', 
+                  cards: [
+                      { id: 'c5', word: 'Pediatrician', meaning: 'Bác sĩ nhi khoa', type: 'noun', example: 'She works as a pediatrician.', interval: 0, rep: 0, ef: 2.5, nextReview: 0},
+                      { id: 'c6', word: 'Anatomy', meaning: 'Giải phẫu học', type: 'noun', example: 'Studying human anatomy.', interval: 0, rep: 0, ef: 2.5, nextReview: 0}
+                  ]
+                }
+            ]
+        };
+
+        let appData = JSON.parse(localStorage.getItem('vocabAppLipid'));
+        if (!appData) { appData = initialDB; saveDB(); }
+
+        // --- STREAK LOGIC ---
+        function checkLoginStreak() {
+            let todayStr = new Date().toDateString();
+            if (!appData.userStats.lastLogin) {
+                appData.userStats.lastLogin = todayStr;
+            } else if (appData.userStats.lastLogin !== todayStr) {
+                let lastDate = new Date(appData.userStats.lastLogin);
+                let todayDate = new Date(todayStr);
+                let diffTime = Math.abs(todayDate - lastDate);
+                let diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays === 1) { appData.userStats.streak += 1; } 
+                else if (diffDays > 1) { appData.userStats.streak = 1; }
+                appData.userStats.lastLogin = todayStr;
+            }
+            saveDB();
+        }
+        checkLoginStreak();
+
+        let fcSession = []; let fcIndex = 0;
+        let originalGameMode = ''; let activeGameMode = ''; let gameCards = []; let gameIndex = 0;
+        let matchState = { selectedWord: null, selectedMeaning: null, matchesFound: 0 };
+        let isFlashcardMode = false;
+
+        function saveDB() { localStorage.setItem('vocabAppLipid', JSON.stringify(appData)); }
+        function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
+        function playAudio(text) { let u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; speechSynthesis.speak(u); }
+        function playAudioFromEvent(e, id) { e.stopPropagation(); playAudio(document.getElementById(id).innerText); }
+        function playCurrentGameAudio() { playAudio(document.getElementById('game-audio-text').innerText); }
+
+        function switchUI(uiId, navElement = null) {
+            document.querySelectorAll('.content-container').forEach(el => el.classList.remove('active-ui'));
+            document.getElementById(uiId).classList.add('active-ui');
+            
+            if(navElement) {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                navElement.classList.add('active');
+            }
+
+            if (uiId === 'dashboard-ui') { renderDashboard(); document.getElementById('top-header').style.display = 'flex'; }
+            else if (uiId === 'play-area-ui') { document.getElementById('top-header').style.display = 'none'; }
+            else { document.getElementById('top-header').style.display = 'flex'; }
+            
+            if (uiId === 'create-ui') renderCreateForm();
+        }
+
+        // --- DASHBOARD & BANNER ---
+        function changeBanner() {
+            let url = prompt("Nhập đường link (URL) của ảnh hoặc GIF bạn muốn đổi:\n(Ví dụ: https://link-anh.com/anh.gif)");
+            if (url && url.trim() !== '') { appData.userStats.bannerUrl = url.trim(); saveDB(); renderDashboard(); }
+        }
+
+        function renderDashboard() {
+            document.getElementById('header-xp').innerText = appData.userStats.xp;
+            document.getElementById('streak-display').innerText = appData.userStats.streak;
+            
+            let defaultBanner = 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80';
+            let bannerImg = document.getElementById('banner-img');
+            bannerImg.src = appData.userStats.bannerUrl || defaultBanner;
+            bannerImg.onerror = function() { this.src = defaultBanner; };
+
+            const weekLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+            const currentDayIndex = new Date().getDay(); 
+            const activeIdx = currentDayIndex === 0 ? 6 : currentDayIndex - 1; 
+            
+            let dotsHtml = '';
+            weekLabels.forEach((label, idx) => {
+                let activeClass = idx === activeIdx ? 'active' : '';
+                dotsHtml += `<div class="dot-col"><div class="dot ${activeClass}"></div>${label}</div>`;
+            });
+            document.getElementById('streak-dots-container').innerHTML = dotsHtml;
+
+            let totalWords = 0; let mastered = 0;
+            const list = document.getElementById('deck-list');
+            list.innerHTML = '';
+            
+            appData.decks.forEach(deck => {
+                totalWords += deck.cards.length;
+                mastered += deck.cards.filter(c => c.rep > 3).length;
+                list.innerHTML += `
+                    <div class="deck-card" onclick="document.querySelector('.nav-menu li:nth-child(4)').click();">
+                        <div><h3 style="font-size: 16px; margin-bottom: 4px;">${deck.title}</h3><p style="font-size: 13px; color: var(--text-gray); font-weight: 600;">${deck.cards.length} thẻ</p></div>
+                        <button class="btn-action">Luyện tập</button>
+                    </div>`;
+            });
+
+            document.getElementById('stat-total').innerText = totalWords;
+            document.getElementById('stat-mastered').innerText = mastered;
+            document.getElementById('stat-progress').innerText = totalWords > 0 ? Math.round((mastered/totalWords)*100) + '%' : '0%';
+            document.getElementById('stat-learning').innerText = totalWords - mastered;
+        }
+
+        // --- IMPORT EXCEL ---
+        function importExcel() {
+            const fileInput = document.getElementById('excel-file');
+            const deckName = document.getElementById('excel-deck-name').value || 'Học phần Import ' + new Date().toLocaleDateString();
+            
+            if (!fileInput.files.length) return alert('Vui lòng tải lên một file Excel hoặc CSV!');
+            
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, {header: 1}); 
+                    
+                    if (rows.length === 0) return alert('File rỗng!');
+                    
+                    let newCards = [];
+                    rows.forEach((row, index) => {
+                        if (!row || row.length < 2) return;
+                        if (index === 0 && typeof row[0] === 'string' && (row[0].toLowerCase().includes('từ') || row[0].toLowerCase().includes('word'))) return;
+
+                        let word = row[0] ? String(row[0]).trim() : '';
+                        let meaning = row[1] ? String(row[1]).trim() : '';
+                        let type = row[2] ? String(row[2]).trim() : 'noun';
+                        let example = row[3] ? String(row[3]).trim() : '';
+
+                        if (word && meaning) {
+                            newCards.push({
+                                id: 'c_' + Date.now() + Math.random().toString(36).substr(2, 5),
+                                word: word, meaning: meaning, type: type, example: example,
+                                interval: 0, rep: 0, ef: 2.5, nextReview: 0
+                            });
+                        }
+                    });
+
+                    if (newCards.length === 0) return alert('Không tìm thấy dữ liệu hợp lệ. Đảm bảo Cột 1 là Tiếng Anh, Cột 2 là Nghĩa.');
+
+                    appData.decks.push({ id: 'd_' + Date.now(), title: deckName, desc: `Đã tự động nạp ${newCards.length} từ`, cards: newCards });
+                    saveDB();
+                    alert(`✅ Thành công! Đã tạo thư mục "${deckName}" với ${newCards.length} từ vựng.`);
+                    switchUI('dashboard-ui', document.querySelector('.nav-menu li:nth-child(1)'));
+                } catch (err) {
+                    alert('Lỗi định dạng file. Vui lòng kiểm tra lại!');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // --- MANAGE / XÓA TỪ VỰNG ---
+        function renderManageUI() {
+            const select = document.getElementById('manage-deck-select');
+            select.innerHTML = '';
+            if(appData.decks.length === 0) {
+                select.innerHTML = '<option value="">Không có học phần nào</option>';
+                document.getElementById('manage-word-list').innerHTML = '<p style="color:var(--text-gray); text-align:center;">Trống</p>';
+                document.getElementById('manage-deck-title').innerText = 'Chưa có dữ liệu';
+                return;
+            }
+            appData.decks.forEach(d => select.innerHTML += `<option value="${d.id}">${d.title}</option>`);
+            renderManageDeckCards();
+        }
+
+        function renderManageDeckCards() {
+            const deckId = document.getElementById('manage-deck-select').value;
+            if(!deckId) return;
+            
+            const deck = appData.decks.find(d => d.id === deckId);
+            document.getElementById('manage-deck-title').innerText = deck.title;
+            
+            const list = document.getElementById('manage-word-list');
+            list.innerHTML = '';
+            
+            if(deck.cards.length === 0) {
+                list.innerHTML = '<p style="color:var(--text-gray); text-align:center; padding: 20px;">Học phần này chưa có từ vựng nào.</p>';
+                return;
+            }
+
+            deck.cards.forEach(c => {
+                list.innerHTML += `
+                    <div class="word-row">
+                        <div class="word-info">
+                            <h4>${c.word}</h4>
+                            <p>${c.meaning} <span style="font-style:italic; opacity:0.7;">(${c.type})</span></p>
+                        </div>
+                        <button class="btn-delete" onclick="deleteCard('${deck.id}', '${c.id}')"><i class="fa-solid fa-xmark"></i> Xóa</button>
+                    </div>
+                `;
+            });
+        }
+
+        function deleteCurrentDeck() {
+            const deckId = document.getElementById('manage-deck-select').value;
+            if(!deckId) return;
+            const deck = appData.decks.find(d => d.id === deckId);
+            if(confirm(`⚠️ Bạn có chắc chắn muốn XÓA TOÀN BỘ học phần "${deck.title}" và tất cả từ vựng bên trong không?`)) {
+                appData.decks = appData.decks.filter(d => d.id !== deckId);
+                saveDB();
+                renderManageUI();
+            }
+        }
+
+        function deleteCard(deckId, cardId) {
+            if(confirm('Bạn muốn xóa từ này khỏi học phần?')) {
+                let deck = appData.decks.find(d => d.id === deckId);
+                deck.cards = deck.cards.filter(c => c.id !== cardId);
+                saveDB();
+                renderManageDeckCards();
+            }
+        }
+
+        // --- TẠO TỪ VỰNG THỦ CÔNG ---
+        function renderCreateForm() {
+            const select = document.getElementById('form-deck-select');
+            select.innerHTML = '<option value="new">-- Tạo học phần mới --</option>';
+            appData.decks.forEach(d => select.innerHTML += `<option value="${d.id}">${d.title}</option>`);
+            toggleNewDeckInput();
+        }
+
+        function toggleNewDeckInput() {
+            const isNew = document.getElementById('form-deck-select').value === 'new';
+            document.getElementById('new-deck-fields').style.display = isNew ? 'flex' : 'none';
+            document.getElementById('new-deck-title').required = isNew;
+        }
+
+        function saveNewVocabulary(e) {
+            e.preventDefault();
+            let deckId = document.getElementById('form-deck-select').value;
+            if (deckId === 'new') {
+                deckId = 'd_' + Date.now();
+                appData.decks.push({ id: deckId, title: document.getElementById('new-deck-title').value, desc: document.getElementById('new-deck-desc').value || 'Tự tạo', cards: [] });
+            }
+            const newCard = {
+                id: 'c_' + Date.now(), word: document.getElementById('form-word').value.trim(),
+                meaning: document.getElementById('form-meaning').value.trim(), type: document.getElementById('form-type').value,
+                example: document.getElementById('form-example').value.trim(), interval: 0, rep: 0, ef: 2.5, nextReview: 0
+            };
+            appData.decks.find(d => d.id === deckId).cards.push(newCard);
+            saveDB(); document.getElementById('vocab-form').reset();
+            alert('Đã thêm thủ công 1 từ vựng thành công!'); 
+            renderCreateForm(); 
+        }
+
+        // --- BACKUP & RESTORE ---
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `TiengAnhLipid_Backup.json`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        }
+        function importData(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (importedData && importedData.decks) { appData = importedData; saveDB(); alert("Phục hồi dữ liệu thành công!"); switchUI('dashboard-ui', document.querySelector('.nav-item.active')); } 
+                    else alert("File không hợp lệ.");
+                } catch (err) { alert("Lỗi khi đọc file!"); }
+            }; reader.readAsText(file);
+        }
+
+        // --- GAME LOGIC ---
+        function prepareGameMenu() {
+            const sel = document.getElementById('filter-deck');
+            sel.innerHTML = '<option value="all">Tất cả bộ từ</option>';
+            appData.decks.forEach(d => sel.innerHTML += `<option value="${d.id}">${d.title}</option>`);
+            updateReadyCount();
+        }
+
+        function getFilteredCards() {
+            let deckId = document.getElementById('filter-deck').value;
+            let status = document.getElementById('filter-status').value;
+            let order = document.getElementById('filter-order').value;
+            let qty = document.getElementById('filter-qty').value;
+
+            let pool = [];
+            if (deckId === 'all') appData.decks.forEach(d => pool.push(...d.cards)); 
+            else { let deck = appData.decks.find(d => d.id === deckId); if (deck) pool = [...deck.cards]; }
+
+            if (status === 'learning') pool = pool.filter(c => c.rep <= 3);
+            if (status === 'mastered') pool = pool.filter(c => c.rep > 3);
+            if (order === 'random') pool = shuffle(pool);
+            if (qty !== 'all') pool = pool.slice(0, parseInt(qty));
+            return pool;
+        }
+
+        function updateReadyCount() { document.getElementById('ready-badge').innerText = `${getFilteredCards().length} TỪ SẴN SÀNG`; }
+        function endGameEarly() { switchUI('game-menu-ui', document.querySelector('.nav-menu li:nth-child(4)')); }
+
+        function initGame(mode) {
+            isFlashcardMode = (mode === 'srs' || mode === 'flashcard');
+            if (mode === 'srs') { document.getElementById('filter-deck').value = 'all'; document.getElementById('filter-status').value = 'learning'; fcSession = getFilteredCards(); } 
+            else if (mode === 'flashcard') { fcSession = getFilteredCards(); } 
+            else { originalGameMode = mode; gameCards = getFilteredCards(); if(gameCards.length < 4 && (mode === 'match' || mode === 'quiz')) return alert("Cần ít nhất 4 từ để chơi trắc nghiệm/ghép thẻ."); }
+
+            let poolLength = isFlashcardMode ? fcSession.length : gameCards.length;
+            if(poolLength === 0) return alert('Không có từ nào khớp với bộ lọc!');
+            
+            switchUI('play-area-ui');
+            document.getElementById('flashcard-view').style.display = isFlashcardMode ? 'block' : 'none';
+            document.getElementById('minigame-view').style.display = !isFlashcardMode ? 'block' : 'none';
+            
+            if(isFlashcardMode) { fcIndex = 0; loadFlashcard(); } else { gameIndex = 0; loadGameTurn(); }
+        }
+
+        // FLASHCARD
+        function loadFlashcard() {
+            if (fcIndex >= fcSession.length) { appData.userStats.xp += 20; saveDB(); return switchUI('game-menu-ui', document.querySelector('.nav-menu li:nth-child(4)')); }
+            const c = fcSession[fcIndex];
+            document.getElementById('fc-word').innerText = c.word; document.getElementById('fc-meaning').innerText = c.meaning;
+            document.getElementById('fc-type').innerText = `(${c.type})`; document.getElementById('fc-example').innerText = c.example;
+            document.getElementById('play-progress').innerText = `Thẻ ${fcIndex + 1}/${fcSession.length}`;
+            document.getElementById('flashcard-inner').classList.remove('is-flipped'); document.getElementById('fc-actions').classList.remove('show');
+        }
+        function flipFlashcard() { document.getElementById('flashcard-inner').classList.toggle('is-flipped'); document.getElementById('fc-actions').classList.add('show'); }
+        function rateCard(quality) {
+            let c = fcSession[fcIndex];
+            if (quality === 0) { c.rep = 0; c.interval = 1; } else { if (c.rep === 0) c.interval = 1; else if (c.rep === 1) c.interval = 6; else c.interval = Math.round(c.interval * c.ef); c.rep += 1; }
+            c.ef = Math.max(1.3, c.ef + (0.1 - (3 - quality) * (0.08 + (3 - quality) * 0.02))); c.nextReview = Date.now() + (quality === 0 ? 60000 : c.interval * 86400000);
+            appData.decks.forEach(d => { let idx = d.cards.findIndex(card => card.id === c.id); if(idx > -1) d.cards[idx] = c; });
+            appData.userStats.xp += 2; saveDB(); fcIndex++; loadFlashcard();
+        }
+
+        // MINIGAMES
+        function loadGameTurn() {
+            document.getElementById('play-progress').innerText = `Câu ${gameIndex + 1}/${gameCards.length}`;
+            const c = gameCards[gameIndex];
+            const qBox = document.getElementById('game-q-text'); const audioBtn = document.getElementById('game-btn-audio'); const ansArea = document.getElementById('game-ans-area');
+            ansArea.innerHTML = ''; audioBtn.style.display = 'none';
+            if(!document.getElementById('game-audio-text')) qBox.parentElement.innerHTML += `<span id="game-audio-text" style="display:none"></span>`;
+            document.getElementById('game-audio-text').innerText = c.word;
+
+            activeGameMode = (originalGameMode === 'mixed') ? ['quiz', 'type', 'dictation'][Math.floor(Math.random() * 3)] : originalGameMode;
+
+            if (activeGameMode === 'quiz') {
+                qBox.innerText = c.word; audioBtn.style.display = 'block'; audioBtn.onclick = playCurrentGameAudio;
+                let choices = shuffle([c, ...shuffle(getFilteredCards().filter(x => x.id !== c.id)).slice(0, 3)]);
+                let html = `<div class="choices-grid">`; choices.forEach(ch => html += `<button class="choice-btn" onclick="checkQuiz(this, '${ch.id}', '${c.id}')">${ch.meaning}</button>`); ansArea.innerHTML = html + `</div>`;
+            } 
+            else if (activeGameMode === 'match') {
+                qBox.innerText = "Tìm Các Cặp Tương Ứng";
+                let pool = gameCards.slice(0, 4); let words = shuffle([...pool]), meanings = shuffle([...pool]); matchState = { selectedWord: null, selectedMeaning: null, matchesFound: 0 };
+                let html = `<div class="match-grid"><div class="match-col">`;
+                words.forEach(w => html += `<button class="match-btn w-btn" data-id="${w.id}" onclick="selectMatch(this, 'w')">${w.word}</button>`); html += `</div><div class="match-col">`;
+                meanings.forEach(m => html += `<button class="match-btn m-btn" data-id="${m.id}" onclick="selectMatch(this, 'm')">${m.meaning}</button>`); ansArea.innerHTML = html + `</div></div>`;
+            }
+            else if (activeGameMode === 'type') {
+                qBox.innerText = c.meaning; audioBtn.style.display = 'block'; audioBtn.onclick = playCurrentGameAudio;
+                ansArea.innerHTML = `<div class="input-group"><input type="text" id="type-input" class="type-input" placeholder="Gõ lại bằng tiếng Anh..." autocomplete="off"></div>`;
+                setTimeout(() => { let inp = document.getElementById('type-input'); inp.focus(); inp.onkeypress = (e) => { if(e.key === 'Enter') checkType(c.word); } }, 100);
+            }
+            else if (activeGameMode === 'dictation') {
+                qBox.innerText = "🎧 Nghe và viết lại"; audioBtn.style.display = 'block'; audioBtn.onclick = playCurrentGameAudio; playCurrentGameAudio();
+                ansArea.innerHTML = `<div class="input-group"><input type="text" id="type-input" class="type-input" placeholder="Gõ từ bạn nghe được..." autocomplete="off"></div>`;
+                setTimeout(() => { let inp = document.getElementById('type-input'); inp.focus(); inp.onkeypress = (e) => { if(e.key === 'Enter') checkType(c.word); } }, 100);
+            }
+        }
+
+        function checkQuiz(btn, selectedId, correctId) {
+            document.querySelectorAll('.choice-btn').forEach(b => b.style.pointerEvents = 'none');
+            if (selectedId === correctId) { btn.classList.add('correct'); appData.userStats.xp += 10; setTimeout(nextGameTurn, 1000); }
+            else { btn.classList.add('wrong'); document.querySelectorAll('.choice-btn').forEach(b => { if(b.getAttribute('onclick').includes(correctId)) b.classList.add('correct'); }); setTimeout(nextGameTurn, 2000); }
+            saveDB();
+        }
+
+        function selectMatch(el, type) {
+            if (el.classList.contains('matched')) return;
+            document.querySelectorAll(`.${type}-btn`).forEach(b => b.classList.remove('selected')); el.classList.add('selected');
+            if (type === 'w') matchState.selectedWord = el; else matchState.selectedMeaning = el;
+
+            if (matchState.selectedWord && matchState.selectedMeaning) {
+                let id1 = matchState.selectedWord.dataset.id, id2 = matchState.selectedMeaning.dataset.id;
+                if (id1 === id2) {
+                    matchState.selectedWord.classList.add('matched'); matchState.selectedMeaning.classList.add('matched');
+                    matchState.matchesFound++; appData.userStats.xp += 2;
+                    if (matchState.matchesFound === 4) { gameCards = gameCards.slice(4); setTimeout(() => { if(gameCards.length >= 4) loadGameTurn(); else finishGame(); }, 500); }
+                } else {
+                    matchState.selectedWord.classList.remove('selected'); matchState.selectedWord.style.borderColor = '#ef4444';
+                    matchState.selectedMeaning.classList.remove('selected'); matchState.selectedMeaning.style.borderColor = '#ef4444';
+                    setTimeout(() => { if(matchState.selectedWord) matchState.selectedWord.style.borderColor = 'transparent'; if(matchState.selectedMeaning) matchState.selectedMeaning.style.borderColor = 'transparent'; }, 500);
+                }
+                matchState.selectedWord = null; matchState.selectedMeaning = null; saveDB();
+            }
+        }
+
+        function checkType(correctWord) {
+            let inp = document.getElementById('type-input');
+            if (inp.value.trim().toLowerCase() === correctWord.toLowerCase()) {
+                inp.style.color = 'var(--green)'; appData.userStats.xp += (activeGameMode === 'dictation' ? 15 : 10); saveDB(); setTimeout(nextGameTurn, 1000);
+            } else {
+                inp.style.color = '#ef4444'; inp.value = `Đáp án: ${correctWord}`;
+                setTimeout(() => { inp.value = ''; inp.style.color = 'var(--primary)'; inp.focus(); }, 2000);
+            }
+        }
+
+        function nextGameTurn() { gameIndex++; if (gameIndex < gameCards.length) loadGameTurn(); else finishGame(); }
+        function finishGame() {
+            document.getElementById('game-q-text').innerText = "🎉 Hoàn Thành!"; document.getElementById('game-btn-audio').style.display = 'none';
+            document.getElementById('game-ans-area').innerHTML = `<div style="text-align:center;"><button class="choice-btn" style="width: 100%; border-color: var(--border);" onclick="switchUI('game-menu-ui', document.querySelector('.nav-menu li:nth-child(4)')); prepareGameMenu();">Trở Về Menu</button></div>`;
+        }
+
+        // Init
+        renderDashboard();
+    </script>
+</body>
+</html>
